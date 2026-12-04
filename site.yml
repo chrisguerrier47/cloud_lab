@@ -1,0 +1,31 @@
+- name: Set up web server
+  hosts: web
+  become: true
+  tasks:
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Add a custom home page
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        content: "<h1>Built with Terraform, configured with Ansible</h1>\n"
+
+    - name: Start nginx and enable it at boot
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Open port 80 in the VM firewall
+      ansible.builtin.iptables:
+        chain: INPUT
+        protocol: tcp
+        destination_port: "80"
+        jump: ACCEPT
+        action: insert
+
+    - name: Save firewall rules so they survive a reboot
+      ansible.builtin.command: netfilter-persistent save
